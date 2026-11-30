@@ -1,0 +1,644 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{header} % Provided header format
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese,english]{babel}
+
+% ---------------------------------------------------------------
+% Helper macros
+% ---------------------------------------------------------------
+% Origin marker: \org{3} -> 3 with an up-arrow underneath
+\newcommand{\org}[1]{\underset{\uparrow}{#1}}
+
+% Scilab code listing macro
+\newcommand{\scilabfile}[2]{%
+  \lstinputlisting[language=Scilab, caption={#2}]{#1}}
+
+\begin{document}
+
+\begin{center}
+    \textbf{Digital Signal Processing \hfill HK261 \hfill CO2036}\\[2cm]
+
+    \huge\textbf{DIGITAL SIGNAL PROCESSING LAB REPORT}\\[0.5cm]
+    \Large\textbf{Lab 6 -- Signals and Systems in the Frequency Domain}\\[1cm]
+
+    \large Âu Lê Quang Trí - Student ID: 2453300\\[0.5cm]
+    \large Nguyễn Lê Khải Tú - Student ID: 2453384\\[0.5cm]
+    \vspace{0.5cm}
+
+    \large \today\\[2cm]
+\end{center}
+
+\section*{Overview}
+This laboratory report investigates frequency-domain analysis of continuous-time and discrete-time signals and linear time-invariant (LTI) systems. The work covers analytical derivations of the Continuous-Time Fourier Transform (CTFT), Fourier Series (CTFS and DTFS), Discrete-Time Fourier Transform (DTFT), inverse DTFT, Parseval's power relation, and LTI frequency response characterization, complemented by computational spectral plots generated in Scilab.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Structure and Content of the Lab 6 Report}
+    \begin{tabular}{|l|p{9.8cm}|c|}
+        \hline
+        \rowcolor{headergray}\textbf{Exercise} & \textbf{Topic / Focus} & \textbf{Section} \\ \hline
+        Exercise 1 & Continuous-Time Fourier Transform of triangular pulse and complex exponential & \ref{sec:ex1} \\ \hline
+        Exercise 2 & Discrete-Time Fourier Transform (DTFT) of five discrete sequences & \ref{sec:ex2} \\ \hline
+        Exercise 3 & Scilab amplitude and phase spectra of $0.1^n u(n)$ and 4-tap rectangular pulse & \ref{sec:ex3} \\ \hline
+        Exercise 4 & Frequency response $H(\omega)$ and spectra of 2nd-order recursive LTI system & \ref{sec:ex4} \\ \hline
+        Exercise 5 & LTI system output $y(n)$ via DTFT and Scilab spectral plots & \ref{sec:ex5} \\ \hline
+        Problem 4.1 & Full-wave rectified sinusoid: spectrum, power, PSD, and Parseval check & \ref{sec:p41} \\ \hline
+        Problem 4.2 & Magnitude and phase spectra of one-sided and two-sided exponentials & \ref{sec:p42} \\ \hline
+        Problem 4.3 & Triangular pulse spectrum and periodic extension Fourier coefficients & \ref{sec:p43} \\ \hline
+        Problem 4.4 & Periodic DT triangular signal ($N=6$): DFS spectra and Parseval verification & \ref{sec:p44} \\ \hline
+        Problem 4.5 & Multi-tone periodic DT signal ($N=8$): power density spectrum and total power & \ref{sec:p45} \\ \hline
+        Problem 4.9 & DTFTs of 8 discrete sequences (a--h) and spectral sketches for (a), (f), (g) & \ref{sec:p49} \\ \hline
+        Problem 4.10 & Inverse DTFTs of ideal filters, $\cos^2\omega$, and piecewise spectrum (Fig.~P4.10) & \ref{sec:p410} \\ \hline
+        Problem 4.11 & DTFT real/imaginary decomposition and synthesis of $Y(\omega)$ & \ref{sec:p411} \\ \hline
+    \end{tabular}
+\end{table}
+
+\newpage
+
+% =========================================================================
+% PART I: CORE LABORATORY EXERCISES
+% =========================================================================
+\section{Part I: Core Laboratory Exercises}
+
+% -------------------------------------------------------------------------
+% Exercise 1
+% -------------------------------------------------------------------------
+\subsection{Exercise 1: Continuous-Time Fourier Transform}\label{sec:ex1}
+\textbf{Problem Statement:} Find the Fourier transform of the following continuous-time signals:
+\begin{enumerate}[label=(\alph*)]
+    \item $x_1(t) = \begin{cases} 1 - \dfrac{|t|}{\tau}, & |t| \le \tau \\ 0, & |t| > \tau \end{cases}$
+    \item $x_2(t) = e^{j\omega_0 t}$
+\end{enumerate}
+
+\subsubsection{Solution to Part (a): Triangular Pulse}
+Using the Continuous-Time Fourier Transform (CTFT) definition $X(\Omega) = \int_{-\infty}^{\infty} x(t) e^{-j\Omega t}\,dt$ and noting that $x_1(t)$ is real and even ($x_1(-t) = x_1(t)$):
+\begin{align}
+    X_1(\Omega) &= \int_{-\tau}^{\tau} \left(1 - \frac{|t|}{\tau}\right) e^{-j\Omega t}\,dt = 2 \int_{0}^{\tau} \left(1 - \frac{t}{\tau}\right) \cos(\Omega t)\,dt.
+\end{align}
+Integrating by parts with $u = 1 - \frac{t}{\tau}$ ($du = -\frac{1}{\tau}\,dt$) and $dv = \cos(\Omega t)\,dt$ ($v = \frac{\sin(\Omega t)}{\Omega}$):
+\begin{align}
+    \int_{0}^{\tau} \left(1 - \frac{t}{\tau}\right)\cos(\Omega t)\,dt
+    &= \left[\left(1 - \frac{t}{\tau}\right)\frac{\sin(\Omega t)}{\Omega}\right]_{0}^{\tau} + \frac{1}{\tau\Omega}\int_{0}^{\tau} \sin(\Omega t)\,dt \nonumber \\
+    &= 0 + \frac{1}{\tau\Omega}\left[-\frac{\cos(\Omega t)}{\Omega}\right]_{0}^{\tau} = \frac{1 - \cos(\Omega\tau)}{\tau\Omega^2} = \frac{2\sin^2(\Omega\tau/2)}{\tau\Omega^2}.
+\end{align}
+Multiplying by $2$ yields (with removable singularity $X_1(0) = \tau$):
+\begin{equation}
+    X_1(\Omega) = \frac{4\sin^2(\Omega\tau/2)}{\tau\Omega^2} = \tau \left(\frac{\sin(\Omega\tau/2)}{\Omega\tau/2}\right)^2.
+\end{equation}
+Expressed in cyclic frequency $F = \Omega/(2\pi)$, using the normalized sinc convention $\mathrm{sinc}(u) \triangleq \frac{\sin(\pi u)}{\pi u}$ (with $\mathrm{sinc}(0) = 1$):
+\begin{equation}
+    X_1(F) = \tau \left(\frac{\sin(\pi F \tau)}{\pi F \tau}\right)^2 = \tau\,\mathrm{sinc}^2(F\tau).
+\end{equation}
+
+\subsubsection{Solution to Part (b): Complex Exponential}
+Recall the inverse CTFT of a frequency-shifted Dirac delta function $\delta(\Omega - \omega_0)$:
+\begin{equation}
+    \frac{1}{2\pi} \int_{-\infty}^{\infty} 2\pi\,\delta(\Omega - \omega_0) e^{j\Omega t}\,d\Omega = e^{j\omega_0 t}.
+\end{equation}
+By uniqueness of the Fourier transform, the CTFT of $x_2(t) = e^{j\omega_0 t}$ is:
+\begin{equation}
+    X_2(\Omega) = 2\pi\,\delta(\Omega - \omega_0), \qquad \text{or equivalently in cyclic frequency: } X_2(F) = \delta(F - F_0), \quad F_0 = \frac{\omega_0}{2\pi}.
+\end{equation}
+
+% -------------------------------------------------------------------------
+% Exercise 2
+% -------------------------------------------------------------------------
+\subsection{Exercise 2: Discrete-Time Fourier Transform}\label{sec:ex2}
+\textbf{Problem Statement:} Find the Discrete-Time Fourier Transform $X(\omega) \equiv X(e^{j\omega}) = \sum_{n=-\infty}^{\infty} x(n) e^{-j\omega n}$ (both notations $X(\omega)$ and $X(e^{j\omega})$ are used interchangeably throughout this report) for each of the following signals:
+\begin{enumerate}[label=(\alph*)]
+    \item $x_1(n) = u(n) - u(n - 6)$
+    \item $x_2(n) = 2^n u(-n)$
+    \item $x_3(n) = \left(\dfrac{1}{4}\right)^n u(n + 4)$
+    \item $x_4(n) = \begin{cases} 2 - \dfrac{1}{2}n, & |n| \le 4 \\ 0, & |n| > 4 \end{cases}$
+    \item $x_5(n) = |a|^n \sin(\omega_0 n), \quad |a| < 1$
+\end{enumerate}
+
+\subsubsection{Part (a): Rectangular Window of Length 6}
+The sequence $x_1(n) = u(n) - u(n - 6)$ equals $1$ for $n = 0, 1, 2, 3, 4, 5$ and $0$ elsewhere:
+\begin{align}
+    X_1(\omega) &= \sum_{n=0}^{5} e^{-j\omega n} = \frac{1 - e^{-j6\omega}}{1 - e^{-j\omega}} = \frac{e^{-j3\omega}\left(e^{j3\omega} - e^{-j3\omega}\right)}{e^{-j\omega/2}\left(e^{j\omega/2} - e^{-j\omega/2}\right)} \nonumber \\
+    &= e^{-j\frac{5}{2}\omega}\,\frac{\sin(3\omega)}{\sin(\omega/2)}, \qquad \text{with } X_1(0) = 6.
+\end{align}
+
+\subsubsection{Part (b): Anti-Causal Growing Exponential}
+For $x_2(n) = 2^n u(-n)$, the signal is nonzero for $n \le 0$. Substituting $m = -n \ge 0$:
+\begin{equation}
+    X_2(\omega) = \sum_{n=-\infty}^{0} 2^n e^{-j\omega n} = \sum_{m=0}^{\infty} 2^{-m} e^{j\omega m} = \sum_{m=0}^{\infty} \left(\frac{1}{2} e^{j\omega}\right)^m = \frac{1}{1 - \frac{1}{2}e^{j\omega}},
+\end{equation}
+which converges uniformly for all $\omega \in \mathbb{R}$ since $\left|\frac{1}{2}e^{j\omega}\right| = \frac{1}{2} < 1$.
+
+\subsubsection{Part (c): Advanced Right-Sided Exponential}
+The sequence $x_3(n) = \left(\frac{1}{4}\right)^n u(n + 4)$ is nonzero for $n \ge -4$. Letting $k = n + 4$ ($n = k - 4$, $k \ge 0$):
+\begin{align}
+    X_3(\omega) &= \sum_{n=-4}^{\infty} \left(\frac{1}{4}\right)^n e^{-j\omega n} = \sum_{k=0}^{\infty} \left(\frac{1}{4}\right)^{k-4} e^{-j\omega(k-4)} \nonumber \\
+    &= 4^4 e^{j4\omega} \sum_{k=0}^{\infty} \left(\frac{1}{4} e^{-j\omega}\right)^k = \frac{256\,e^{j4\omega}}{1 - \frac{1}{4}e^{-j\omega}}.
+\end{align}
+
+\subsubsection{Part (d): Finite-Duration Linear Ramp}
+Splitting $x_4(n) = 2 - \frac{1}{2}n$ ($|n| \le 4$) into its even constant part ($2$) and odd linear part ($-\frac{1}{2}n$):
+\begin{align}
+    X_4(\omega) &= \sum_{n=-4}^{4} 2 e^{-j\omega n} - \frac{1}{2}\sum_{n=-4}^{4} n e^{-j\omega n} \nonumber \\
+    &= 2\frac{\sin\!\left(\frac{9}{2}\omega\right)}{\sin\!\left(\frac{1}{2}\omega\right)} - \frac{1}{2}\sum_{n=1}^{4} n\left(e^{-j\omega n} - e^{j\omega n}\right) \nonumber \\
+    &= 2\frac{\sin(4.5\omega)}{\sin(0.5\omega)} + j\sum_{n=1}^{4} n\sin(n\omega) \nonumber \\
+    &= \left[2 + 4\cos\omega + 4\cos(2\omega) + 4\cos(3\omega) + 4\cos(4\omega)\right] \nonumber \\
+    &\quad + j\left[\sin\omega + 2\sin(2\omega) + 3\sin(3\omega) + 4\sin(4\omega)\right].
+\end{align}
+
+\subsubsection{Part (e): Exponentially Weighted Sinusoid}
+\textbf{Convergence Remark:} Strictly as written over all $n \in (-\infty, \infty)$ with $|a| < 1$, $|a|^n \to \infty$ as $n \to -\infty$, so the two-sided sum diverges. In Proakis \& Manolakis (Problem 4.9(e)), the intended convergent two-sided sequence is $x_5(n) = |a|^{|n|}\sin(\omega_0 n)$ with $r = |a| < 1$ (if instead written without the modulus on the base as $a^{|n|}\sin(\omega_0 n)$ for signed $a \in (-1, 1)$, replace $|a|$ with $a$ in the formula below). We derive both the two-sided convergent form and the causal form:
+\begin{itemize}
+    \item \textbf{Two-Sided Convergent Form ($r^{|n|}\sin\omega_0 n$, $r = |a| < 1$):} Recall that $\mathcal{F}\{r^{|n|}\} = \frac{1}{1 - r e^{-j\omega}} + \frac{1}{1 - r e^{j\omega}} - 1 = \frac{1 - r^2}{1 - 2r\cos\omega + r^2}$. Using $\sin(\omega_0 n) = \frac{e^{j\omega_0 n} - e^{-j\omega_0 n}}{2j}$ and the frequency-shifting property:
+    \begin{equation}
+        X_5(\omega) = \frac{1 - |a|^2}{2j}\left[\frac{1}{1 - 2|a|\cos(\omega - \omega_0) + |a|^2} - \frac{1}{1 - 2|a|\cos(\omega + \omega_0) + |a|^2}\right].
+    \end{equation}
+    Because $x_5(n)$ is real and odd, $X_5(\omega)$ is purely imaginary and odd.
+    \item \textbf{Causal Form ($|a|^n \sin(\omega_0 n) u(n)$, $|a| < 1$):}
+    \begin{equation}
+        X_{5,\text{causal}}(\omega) = \frac{|a|\sin\omega_0\,e^{-j\omega}}{1 - 2|a|\cos\omega_0\,e^{-j\omega} + |a|^2 e^{-j2\omega}}.
+    \end{equation}
+\end{itemize}
+
+% -------------------------------------------------------------------------
+% Exercise 3
+% -------------------------------------------------------------------------
+\subsection{Exercise 3: Amplitude and Phase Spectra in Scilab}\label{sec:ex3}
+\textbf{Problem Statement:} Use Scilab to draw the amplitude spectrum and phase spectrum of:
+\begin{enumerate}[label=(\alph*)]
+    \item $x_1(n) = (0.1)^n u(n)$
+    \item $x_2(n) = \delta(n) + \delta(n - 1) + \delta(n - 2) + \delta(n - 3)$
+\end{enumerate}
+
+\subsubsection{Analytical Expressions}
+\begin{itemize}
+    \item For $x_1(n) = (0.1)^n u(n)$:
+    \begin{align}
+        X_1(e^{j\omega}) &= \frac{1}{1 - 0.1 e^{-j\omega}}, \qquad |X_1(e^{j\omega})| = \frac{1}{\sqrt{1.01 - 0.2\cos\omega}}, \nonumber \\
+        \angle X_1(e^{j\omega}) &= -\arctan\!\left(\frac{0.1\sin\omega}{1 - 0.1\cos\omega}\right).
+    \end{align}
+    The magnitude achieves its maximum $\frac{1}{0.9} \approx 1.111$ at $\omega = 0$ and its minimum $\frac{1}{1.1} \approx 0.909$ at $\omega = \pm\pi$ (mild low-pass behavior). The phase is odd and smooth, attaining its peak deviation $\pm\arcsin(0.1) \approx \pm 0.1002\,\text{rad}$ at $\omega = \mp\arccos(0.1) \approx \mp 1.471\,\text{rad/sample}$.
+    \item For $x_2(n) = \delta(n) + \delta(n - 1) + \delta(n - 2) + \delta(n - 3)$:
+    \begin{equation}
+        X_2(e^{j\omega}) = 1 + e^{-j\omega} + e^{-j2\omega} + e^{-j3\omega} = e^{-j\frac{3}{2}\omega}\,\frac{\sin(2\omega)}{\sin(\omega/2)}.
+    \end{equation}
+    The magnitude $|X_2(e^{j\omega})| = \left|\frac{\sin(2\omega)}{\sin(\omega/2)}\right|$ reaches a main-lobe peak of $4$ at $\omega = 0$, has spectral nulls at $\omega = \pm\frac{\pi}{2}$ and $\pm\pi$, and sidelobes peaking near $1.082$. The phase follows the linear slope $-\frac{3}{2}\omega$ with $\pi$-radian discontinuities at each zero crossing ($\omega = \pm\frac{\pi}{2}$).
+\end{itemize}
+
+\subsubsection{Scilab Implementation and Results}
+\scilabfile{src/lab6_ex3.sci}{Scilab script for Exercise 3 amplitude and phase spectra}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/lab6_ex3.png}
+    \caption{Scilab output for Exercise 3: amplitude and phase spectra of $x_1(n) = (0.1)^n u(n)$ (top) and $x_2(n) = \sum_{k=0}^{3}\delta(n-k)$ (bottom).}
+    \label{fig:lab6_ex3}
+\end{figure}
+
+% -------------------------------------------------------------------------
+% Exercise 4
+% -------------------------------------------------------------------------
+\subsection{Exercise 4: Frequency Response of a Second-Order LTI System}\label{sec:ex4}
+\textbf{Problem Statement:} Given the LTI system described by the difference equation:
+\begin{equation}
+    y(n) + 0.1 y(n - 1) + 0.2 y(n - 2) = x(n),
+\end{equation}
+determine the Fourier transform of the impulse response $h(n)$ and draw the amplitude and phase spectra.
+
+\subsubsection{Analytical Derivation and Stability Verification}
+Taking the DTFT of both sides yields:
+\begin{equation}
+    Y(e^{j\omega})\left(1 + 0.1 e^{-j\omega} + 0.2 e^{-j2\omega}\right) = X(e^{j\omega}) \implies H(e^{j\omega}) = \frac{Y(e^{j\omega})}{X(e^{j\omega})} = \frac{1}{1 + 0.1 e^{-j\omega} + 0.2 e^{-j2\omega}}.
+\end{equation}
+To verify BIBO stability (and thus existence of the DTFT), we locate the poles of $H(z) = \frac{1}{1 + 0.1 z^{-1} + 0.2 z^{-2}}$:
+\begin{equation}
+    z_{1,2} = \frac{-0.1 \pm \sqrt{0.01 - 0.8}}{2} = -0.05 \pm j\frac{\sqrt{0.79}}{2} \approx -0.05 \pm j0.4444.
+\end{equation}
+Both poles have radius $r = \sqrt{0.2} \approx 0.4472 < 1$, lying strictly inside the unit circle. Therefore, the causal system is BIBO stable and $H(e^{j\omega}) = \left.H(z)\right|_{z=e^{j\omega}}$ converges. Separating the denominator into real and imaginary components:
+\begin{align}
+    D_R(\omega) &= 1 + 0.1\cos\omega + 0.2\cos(2\omega), \\
+    D_I(\omega) &= -0.1\sin\omega - 0.2\sin(2\omega), \\
+    |H(e^{j\omega})| &= \frac{1}{\sqrt{D_R(\omega)^2 + D_I(\omega)^2}}, \qquad \angle H(e^{j\omega}) = -\operatorname{atan2}\!\left(D_I(\omega), D_R(\omega)\right).
+\end{align}
+Key spectral values: $|H(e^{j0})| = \frac{1}{1.3} \approx 0.769$, $|H(e^{\pm j\pi})| = \frac{1}{1.1} \approx 0.909$. Minimizing $|D(\omega)|^2 = 0.8\cos^2\omega + 0.24\cos\omega + 0.65$ gives a gentle band-pass resonance peak $|H|_{\max} = 1/\sqrt{0.632} \approx 1.258$ at $\omega_{\text{peak}} = \pm\arccos(-0.15) \approx \pm 1.721\,\text{rad/sample}$ (close to the pole angles $\pm\arccos(-0.05/\sqrt{0.2}) \approx \pm 1.683\,\text{rad/sample}$).
+
+\subsubsection{Scilab Script and Spectral Plots}
+\scilabfile{src/lab6_ex4.sci}{Scilab script for Exercise 4 amplitude and phase spectra}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.86\textwidth]{figures/lab6_ex4.png}
+    \caption{Exercise 4: Amplitude spectrum $|H(e^{j\omega})|$ and phase spectrum $\arg(H(e^{j\omega}))$ of the second-order recursive LTI system.}
+    \label{fig:lab6_ex4}
+\end{figure}
+
+% -------------------------------------------------------------------------
+% Exercise 5
+% -------------------------------------------------------------------------
+\subsection{Exercise 5: LTI System Output via Fourier Transform}\label{sec:ex5}
+\textbf{Problem Statement:} Given the LTI system $h(n) = \delta(n) + \delta(n - 1)$ and input $x(n) = (0.5)^n u(n)$, determine the output $y(n)$ using the Fourier transform, then use Scilab to draw its amplitude and phase spectra.
+
+\subsubsection{Analytical Derivation of $Y(e^{j\omega})$ and $y(n)$}
+Computing the individual DTFTs:
+\begin{align}
+    H(e^{j\omega}) &= \mathcal{F}\{\delta(n) + \delta(n - 1)\} = 1 + e^{-j\omega}, \\
+    X(e^{j\omega}) &= \mathcal{F}\{(0.5)^n u(n)\} = \frac{1}{1 - 0.5 e^{-j\omega}}.
+\end{align}
+By the convolution property in the frequency domain:
+\begin{equation}
+    Y(e^{j\omega}) = H(e^{j\omega}) X(e^{j\omega}) = \frac{1 + e^{-j\omega}}{1 - 0.5 e^{-j\omega}}.
+\end{equation}
+To obtain $y(n)$ via the inverse DTFT, we split the numerator (or perform polynomial division):
+\begin{equation}
+    Y(e^{j\omega}) = \frac{1}{1 - 0.5 e^{-j\omega}} + \frac{e^{-j\omega}}{1 - 0.5 e^{-j\omega}} = -2 + \frac{3}{1 - 0.5 e^{-j\omega}}.
+\end{equation}
+Inverting term by term yields:
+\begin{equation}
+    y(n) = (0.5)^n u(n) + (0.5)^{n-1} u(n - 1) = -2\delta(n) + 3(0.5)^n u(n).
+\end{equation}
+\textit{Verification:} $y(0) = -2 + 3 = 1$; $y(1) = 3(0.5) = 1.5$; $y(2) = 3(0.25) = 0.75$, which matches direct convolution $y(n) = x(n) + x(n-1)$ exactly.
+
+The magnitude and phase spectra are:
+\begin{equation}
+    |Y(e^{j\omega})| = \frac{2\cos(\omega/2)}{\sqrt{1.25 - \cos\omega}} \quad (|\omega| \le \pi), \qquad \angle Y(e^{j\omega}) = -\frac{\omega}{2} - \arctan\!\left(\frac{0.5\sin\omega}{1 - 0.5\cos\omega}\right) \quad (|\omega| < \pi).
+\end{equation}
+Notice the strong low-pass response: $|Y(e^{j0})| = 4$ (DC gain), decreasing monotonically to a zero at the Nyquist frequency $|Y(e^{\pm j\pi})| = 0$ due to the zero of $H(e^{j\omega})$ at $z = -1$.
+
+\subsubsection{Scilab Implementation and Results}
+\scilabfile{src/lab6_ex5.sci}{Scilab script for Exercise 5 output amplitude and phase spectra}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/lab6_ex5.png}
+    \caption{Scilab output for Exercise 5: amplitude spectrum $|Y(e^{j\omega})|$ and phase spectrum $\arg(Y(e^{j\omega}))$.}
+    \label{fig:lab6_ex5}
+\end{figure}
+
+\newpage
+
+% =========================================================================
+% PART II: ADDITIONAL EXERCISES (PROAKIS & MANOLAKIS, CHAPTER 4)
+% =========================================================================
+\section{Part II: Additional Exercises (Reference Document)}
+
+% -------------------------------------------------------------------------
+% Problem 4.1
+% -------------------------------------------------------------------------
+\subsection{Problem 4.1: Full-Wave Rectified Sinusoid}\label{sec:p41}
+\textbf{Problem Statement:} Consider the full-wave rectified sinusoid in Fig.~P4.1 with amplitude $A$ and period $\tau$:
+\begin{equation}
+    x_a(t) = A\left|\sin\!\left(\frac{\pi t}{\tau}\right)\right|, \qquad T_p = \tau, \quad F_0 = \frac{1}{\tau}.
+\end{equation}
+
+\subsubsection{Part (a): Spectrum $X_a(F)$}
+The complex Fourier series coefficients $c_k$ are evaluated over one period $[0, \tau]$ (where $\sin(\pi t/\tau) \ge 0$):
+\begin{equation}
+    c_k = \frac{1}{\tau}\int_{0}^{\tau} A\sin\!\left(\frac{\pi t}{\tau}\right) e^{-j2\pi k t/\tau}\,dt.
+\end{equation}
+Substituting $u = \pi t/\tau$ ($dt = \frac{\tau}{\pi}du$) and applying Euler's identity $\sin u = \frac{e^{ju} - e^{-ju}}{2j}$:
+\begin{align}
+    c_k &= \frac{A}{\pi}\int_{0}^{\pi} \frac{e^{j(1 - 2k)u} - e^{-j(1 + 2k)u}}{2j}\,du \nonumber \\
+        &= \frac{A}{2j\pi}\left[\frac{e^{j(1-2k)\pi} - 1}{j(1 - 2k)} - \frac{e^{-j(1+2k)\pi} - 1}{-j(1 + 2k)}\right].
+\end{align}
+Because $1 \pm 2k$ is always odd for integer $k$, $e^{\pm j(1\mp 2k)\pi} = -1$. Simplifying:
+\begin{equation}
+    c_k = \frac{A}{\pi}\left[\frac{1}{1 - 2k} + \frac{1}{1 + 2k}\right] = \frac{2A}{\pi(1 - 4k^2)}, \qquad k \in \mathbb{Z}.
+\end{equation}
+In continuous-frequency form, the spectrum is an impulse train at harmonics $F = k/\tau$:
+\begin{equation}
+    X_a(F) = \sum_{k=-\infty}^{\infty} \frac{2A}{\pi(1 - 4k^2)}\,\delta\!\left(F - \frac{k}{\tau}\right).
+\end{equation}
+
+\subsubsection{Part (b): Average Power of the Signal}
+\begin{equation}
+    P_x = \frac{1}{\tau}\int_{0}^{\tau} |x_a(t)|^2\,dt = \frac{A^2}{\tau}\int_{0}^{\tau} \sin^2\!\left(\frac{\pi t}{\tau}\right) dt = \frac{A^2}{2\tau}\int_{0}^{\tau} \left[1 - \cos\!\left(\frac{2\pi t}{\tau}\right)\right] dt = \frac{A^2}{2}.
+\end{equation}
+
+\subsubsection{Part (c): Power Spectral Density Plot}
+The discrete power spectral density consists of spectral lines of height $|c_k|^2 = \frac{4A^2}{\pi^2(1 - 4k^2)^2}$ at $F_k = k/\tau$, shown in Figure~\ref{fig:prob4_1}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/prob4_1_psd.png}
+    \caption{Problem 4.1(c): Normalized power spectral density $|c_k|^2 / A^2$ of the full-wave rectified sinusoid.}
+    \label{fig:prob4_1}
+\end{figure}
+
+\subsubsection{Part (d): Verification of Parseval's Relation}
+Summing the harmonic powers across all $k \in \mathbb{Z}$:
+\begin{equation}
+    \sum_{k=-\infty}^{\infty} |c_k|^2 = \frac{4A^2}{\pi^2}\left[1 + 2\sum_{k=1}^{\infty} \frac{1}{(4k^2 - 1)^2}\right].
+\end{equation}
+Using partial fractions $\frac{1}{(2k-1)(2k+1)} = \frac{1}{2}\left(\frac{1}{2k-1} - \frac{1}{2k+1}\right)$ (so $\sum_{k=1}^{\infty}\frac{2}{(2k-1)(2k+1)} = 1$ by telescoping) and the known identity $\sum_{k=1}^{\infty} \frac{1}{(2k-1)^2} = \frac{\pi^2}{8}$:
+\begin{align}
+    \sum_{k=1}^{\infty} \frac{1}{(4k^2 - 1)^2} &= \frac{1}{4}\sum_{k=1}^{\infty}\left[\frac{1}{(2k-1)^2} + \frac{1}{(2k+1)^2} - \frac{2}{(2k-1)(2k+1)}\right] \nonumber \\
+    &= \frac{1}{4}\left[\frac{\pi^2}{8} + \left(\frac{\pi^2}{8} - 1\right) - 1\right] = \frac{\pi^2 - 8}{16}.
+\end{align}
+Substituting back gives:
+\begin{equation}
+    \sum_{k=-\infty}^{\infty} |c_k|^2 = \frac{4A^2}{\pi^2}\left[1 + \frac{\pi^2 - 8}{8}\right] = \frac{4A^2}{\pi^2} \cdot \frac{\pi^2}{8} = \frac{A^2}{2} = P_x.
+\end{equation}
+Parseval's relation holds identically.
+
+% -------------------------------------------------------------------------
+% Problem 4.2
+% -------------------------------------------------------------------------
+\subsection{Problem 4.2: Magnitude and Phase Spectra of Continuous Exponentials}\label{sec:p42}
+\textbf{Problem Statement:} Compute and sketch the magnitude and phase spectra for $a > 0$:
+\begin{enumerate}[label=(\alph*)]
+    \item $x_a(t) = A e^{-at} u(t)$
+    \item $x_a(t) = A e^{-a|t|}$
+\end{enumerate}
+
+\subsubsection{Part (a): One-Sided Decaying Exponential}
+\begin{equation}
+    X_a(F) = \int_{0}^{\infty} A e^{-at} e^{-j2\pi F t}\,dt = \left[\frac{A e^{-(a + j2\pi F)t}}{-(a + j2\pi F)}\right]_{0}^{\infty} = \frac{A}{a + j2\pi F}.
+\end{equation}
+Hence (for $A > 0$):
+\begin{equation}
+    |X_a(F)| = \frac{A}{\sqrt{a^2 + (2\pi F)^2}}, \qquad \angle X_a(F) = -\arctan\!\left(\frac{2\pi F}{a}\right).
+\end{equation}
+
+\subsubsection{Part (b): Two-Sided Symmetric Exponential}
+\begin{align}
+    X_a(F) &= \int_{-\infty}^{0} A e^{at} e^{-j2\pi F t}\,dt + \int_{0}^{\infty} A e^{-at} e^{-j2\pi F t}\,dt \nonumber \\
+           &= \frac{A}{a - j2\pi F} + \frac{A}{a + j2\pi F} = \frac{2aA}{a^2 + (2\pi F)^2}.
+\end{align}
+Because $X_a(F)$ is strictly real and positive everywhere (for $A > 0$):
+\begin{equation}
+    |X_a(F)| = \frac{2aA}{a^2 + (2\pi F)^2}, \qquad \angle X_a(F) = 0 \quad \forall F \in \mathbb{R}.
+\end{equation}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/prob4_2_spectra.png}
+    \caption{Problem 4.2: Magnitude and phase spectra for (a) $A e^{-at}u(t)$ and (b) $A e^{-a|t|}$ (normalized to $A = 1, a = 1$).}
+    \label{fig:prob4_2}
+\end{figure}
+
+% -------------------------------------------------------------------------
+% Problem 4.3
+% -------------------------------------------------------------------------
+\subsection{Problem 4.3: Triangular Pulse and Periodic Extension}\label{sec:p43}
+\textbf{Problem Statement:} Consider $x(t) = 1 - |t|/\tau$ for $|t| \le \tau$ and $0$ elsewhere.
+
+\subsubsection{Part (a): Magnitude and Phase Spectra}
+From Exercise 1(a), $X_a(F) = \tau\left(\frac{\sin(\pi F\tau)}{\pi F\tau}\right)^2$. Since $X_a(F) \ge 0$ for all $F$:
+\begin{equation}
+    |X_a(F)| = \tau\left(\frac{\sin(\pi F\tau)}{\pi F\tau}\right)^2, \qquad \angle X_a(F) = 0 \quad (\text{for all } F \text{ where } X_a(F) > 0).
+\end{equation}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{figures/prob4_3_spectra.png}
+    \caption{Problem 4.3(a): Normalized magnitude and phase spectra of the triangular pulse.}
+    \label{fig:prob4_3}
+\end{figure}
+
+\subsubsection{Part (b): Fourier Series Coefficients of Periodic Extension $x_p(t)$}
+With fundamental period $T_p \ge 2\tau$, the support $[-\tau, \tau]$ lies completely inside one period $[-T_p/2, T_p/2]$:
+\begin{equation}
+    c_k = \frac{1}{T_p}\int_{-T_p/2}^{T_p/2} x_p(t) e^{-j2\pi k t / T_p}\,dt = \frac{1}{T_p}\int_{-\tau}^{\tau} \left(1 - \frac{|t|}{\tau}\right) e^{-j2\pi(k/T_p)t}\,dt = \frac{\tau}{T_p}\left(\frac{\sin(\pi k \tau / T_p)}{\pi k \tau / T_p}\right)^2.
+\end{equation}
+
+\subsubsection{Part (c): Relationship Between $c_k$ and $X_a(F)$}
+Evaluating $X_a(F)$ from part (a) at the discrete harmonic frequencies $F = k/T_p$:
+\begin{equation}
+    X_a\!\left(\frac{k}{T_p}\right) = \tau\left(\frac{\sin(\pi k \tau / T_p)}{\pi k \tau / T_p}\right)^2 \implies c_k = \frac{1}{T_p}\,X_a\!\left(\frac{k}{T_p}\right). \hfill \blacksquare
+\end{equation}
+Thus, periodic repetition in time samples the continuous spectrum at integer multiples of $1/T_p$, scaled by $1/T_p$.
+
+% -------------------------------------------------------------------------
+% Problem 4.4
+% -------------------------------------------------------------------------
+\subsection{Problem 4.4: Periodic Discrete-Time Signal and Parseval Verification}\label{sec:p44}
+\textbf{Problem Statement:} Consider the periodic signal $x(n) = \{\dots, 1, 0, 1, 2, \org{3}, 2, 1, 0, 1, \dots\}$.
+
+\subsubsection{Part (a): Signal Analysis and Fourier Series Spectra}
+Inspecting the repeating pattern gives fundamental period $N = 6$, with one period $n \in \{0, 1, 2, 3, 4, 5\}$ equal to $\{3, 2, 1, 0, 1, 2\}$. Because $x(n)$ is real and even ($x(-n) = x(n)$), its discrete-time Fourier series (DTFS) coefficients are real:
+\begin{equation}
+    c_k = \frac{1}{6}\sum_{n=-2}^{3} x(n) e^{-j\frac{2\pi}{6}kn} = \frac{1}{6}\left[3 + 4\cos\!\left(\frac{\pi k}{3}\right) + 2\cos\!\left(\frac{2\pi k}{3}\right)\right], \qquad k = 0, 1, \dots, 5.
+\end{equation}
+Evaluating each harmonic yields:
+\begin{table}[H]
+    \centering
+    \small
+    \caption{DTFS Coefficients for Problem 4.4 ($N = 6$)}
+    \begin{tabular}{|c|c|c|c|c|c|c|}
+        \hline
+        \rowcolor{headergray}$k$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ \\ \hline
+        $c_k$ & $3/2$ & $2/3$ & $0$ & $1/6$ & $0$ & $2/3$ \\ \hline
+        $|c_k|$ & $1.500$ & $0.667$ & $0$ & $0.167$ & $0$ & $0.667$ \\ \hline
+        $\angle c_k$ & $0$ & $0$ & --- & $0$ & --- & $0$ \\ \hline
+    \end{tabular}
+    \\[2pt]\footnotesize\textit{Note:} Phase $\angle c_k$ is undefined (---) at $k = 2, 4$ where $c_k = 0$.
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{figures/prob4_4_spectra.png}
+    \caption{Problem 4.4(a): Periodic signal $x(n)$ ($N=6$) and its magnitude and phase spectra.}
+    \label{fig:prob4_4}
+\end{figure}
+
+\subsubsection{Part (b): Verification of Parseval's Relation}
+\begin{itemize}
+    \item \textbf{Time-Domain Average Power:}
+    \begin{equation}
+        P_x = \frac{1}{6}\sum_{n=0}^{5} |x(n)|^2 = \frac{3^2 + 2^2 + 1^2 + 0^2 + 1^2 + 2^2}{6} = \frac{19}{6}.
+    \end{equation}
+    \item \textbf{Frequency-Domain Power:}
+    \begin{equation}
+        \sum_{k=0}^{5} |c_k|^2 = \left(\frac{3}{2}\right)^2 + \left(\frac{2}{3}\right)^2 + 0 + \left(\frac{1}{6}\right)^2 + 0 + \left(\frac{2}{3}\right)^2 = \frac{81 + 16 + 1 + 16}{36} = \frac{114}{36} = \frac{19}{6}.
+    \end{equation}
+\end{itemize}
+Both domains yield the exact same power $P_x = \frac{19}{6} \approx 3.1667$, confirming Parseval's theorem.
+
+% -------------------------------------------------------------------------
+% Problem 4.5
+% -------------------------------------------------------------------------
+\subsection{Problem 4.5: Power Density Spectrum of a Multi-Tone Signal}\label{sec:p45}
+\textbf{Problem Statement:} Consider the discrete-time periodic signal:
+\begin{equation}
+    x(n) = 2 + 2\cos\!\left(\frac{\pi n}{4}\right) + \cos\!\left(\frac{\pi n}{2}\right) + \frac{1}{2}\cos\!\left(\frac{3\pi n}{4}\right).
+\end{equation}
+
+\subsubsection{Part (a): Power Density Spectrum}
+The fundamental frequency is $\omega_0 = \frac{\pi}{4} = \frac{2\pi}{8}$, giving fundamental period $N = 8$. Expanding each cosine via Euler's formula:
+\begin{equation}
+    x(n) = 2 + e^{j\frac{2\pi}{8}n} + e^{-j\frac{2\pi}{8}n} + \frac{1}{2}e^{j\frac{2\pi}{8}(2n)} + \frac{1}{2}e^{-j\frac{2\pi}{8}(2n)} + \frac{1}{4}e^{j\frac{2\pi}{8}(3n)} + \frac{1}{4}e^{-j\frac{2\pi}{8}(3n)}.
+\end{equation}
+Using periodicity $c_{-k} = c_{8 - k}$, the Fourier coefficients and power spectral lines $|c_k|^2$ over $k = 0, \dots, 7$ are:
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Fourier Series Coefficients and Power Density Lines for Problem 4.5 ($N = 8$)}
+    \begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+        \hline
+        \rowcolor{headergray}$k$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ \\ \hline
+        $c_k$ & $2$ & $1$ & $1/2$ & $1/4$ & $0$ & $1/4$ & $1/2$ & $1$ \\ \hline
+        $|c_k|^2$ & $4$ & $1$ & $1/4$ & $1/16$ & $0$ & $1/16$ & $1/4$ & $1$ \\ \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{figures/prob4_5_psd.png}
+    \caption{Problem 4.5(a): Discrete power density spectrum $|c_k|^2$ ($N = 8$).}
+    \label{fig:prob4_5}
+\end{figure}
+
+\subsubsection{Part (b): Total Power Evaluation}
+By Parseval's relation:
+\begin{equation}
+    P_x = \sum_{k=0}^{7} |c_k|^2 = 4 + 2(1) + 2\!\left(\frac{1}{4}\right) + 2\!\left(\frac{1}{16}\right) + 0 = 4 + 2 + \frac{1}{2} + \frac{1}{8} = \frac{53}{8} = 6.625.
+\end{equation}
+
+% -------------------------------------------------------------------------
+% Problem 4.9
+% -------------------------------------------------------------------------
+\subsection{Problem 4.9: DTFT Computations and Spectral Sketches}\label{sec:p49}
+\textbf{Problem Statement:} Compute the Fourier transform for signals (a)--(h), and sketch the magnitude and phase spectra for parts (a), (f), and (g).
+
+\subsubsection{Summary of DTFT Derivations (a)--(h)}
+\begin{itemize}
+    \item \textbf{(a)} $x(n) = u(n) - u(n - 6)$ (derived in Exercise 2(a)):
+    \begin{equation}
+        X(\omega) = e^{-j\frac{5}{2}\omega}\,\frac{\sin(3\omega)}{\sin(\omega/2)}.
+    \end{equation}
+    \item \textbf{(b)} $x(n) = 2^n u(-n)$ (derived in Exercise 2(b)):
+    \begin{equation}
+        X(\omega) = \frac{1}{1 - \frac{1}{2}e^{j\omega}}.
+    \end{equation}
+    \item \textbf{(c)} $x(n) = \left(\frac{1}{4}\right)^n u(n + 4)$ (derived in Exercise 2(c)):
+    \begin{equation}
+        X(\omega) = \frac{256\,e^{j4\omega}}{1 - \frac{1}{4}e^{-j\omega}}.
+    \end{equation}
+    \item \textbf{(d)} $x(n) = (\alpha^n \sin\omega_0 n) u(n)$, $|\alpha| < 1$:
+    \begin{align}
+        X(\omega) &= \frac{1}{2j}\sum_{n=0}^{\infty} \left[\left(\alpha e^{-j(\omega - \omega_0)}\right)^n - \left(\alpha e^{-j(\omega + \omega_0)}\right)^n\right] \nonumber \\
+        &= \frac{1}{2j}\left[\frac{1}{1 - \alpha e^{-j(\omega - \omega_0)}} - \frac{1}{1 - \alpha e^{-j(\omega + \omega_0)}}\right] = \frac{\alpha\sin\omega_0\,e^{-j\omega}}{1 - 2\alpha\cos\omega_0\,e^{-j\omega} + \alpha^2 e^{-j2\omega}}.
+    \end{align}
+    \item \textbf{(e)} $x(n) = |\alpha|^n \sin\omega_0 n$, $|\alpha| < 1$ (see Exercise 2(e) convergence remark; intended two-sided convergent form $|\alpha|^{|n|}\sin\omega_0 n$, or replace $|\alpha|$ by $\alpha$ for signed $\alpha^{|n|}\sin\omega_0 n$):
+    \begin{equation}
+        X(\omega) = \frac{1 - |\alpha|^2}{2j}\left[\frac{1}{1 - 2|\alpha|\cos(\omega - \omega_0) + |\alpha|^2} - \frac{1}{1 - 2|\alpha|\cos(\omega + \omega_0) + |\alpha|^2}\right].
+    \end{equation}
+    \item \textbf{(f)} $x(n) = 2 - \frac{1}{2}n$ for $|n| \le 4$, else $0$ (derived in Exercise 2(d)):
+    \begin{equation}
+        X(\omega) = 2\frac{\sin(4.5\omega)}{\sin(0.5\omega)} + j\sum_{n=1}^{4} n\sin(n\omega).
+    \end{equation}
+    \item \textbf{(g)} $x(n) = \{-2, -1, \org{0}, 1, 2\}$ (real and odd sequence):
+    \begin{equation}
+        X(\omega) = -2e^{j2\omega} - e^{j\omega} + e^{-j\omega} + 2e^{-j2\omega} = -j\left(2\sin\omega + 4\sin(2\omega)\right).
+    \end{equation}
+    Magnitude: $|X(\omega)| = 2|\sin\omega|\,|1 + 4\cos\omega|$; Phase: $\angle X(\omega) = -\frac{\pi}{2}\operatorname{sgn}\!\left(2\sin\omega + 4\sin(2\omega)\right)$ (switching sign at $\omega = 0$ and $\omega = \pm\arccos(-1/4) \approx \pm 1.823\,\text{rad}$).
+    \item \textbf{(h)} $x(n) = A(2M + 1 - |n|)$ for $|n| \le M$ ($M \ge 0$), else $0$:
+    Decomposing $x(n) = A M \cdot \mathbf{1}_{|n|\le M} + A(M + 1 - |n|)\cdot \mathbf{1}_{|n|\le M}$ into a rectangular window of height $AM$ plus a discrete Bartlett (triangular) window (the self-convolution of a length-$(M+1)$ unit pulse):
+    \begin{equation}
+        X(\omega) = A\left[M\,\frac{\sin\!\left(\left(M + \frac{1}{2}\right)\omega\right)}{\sin(\omega/2)} + \left(\frac{\sin\!\left(\frac{M + 1}{2}\omega\right)}{\sin(\omega/2)}\right)^2\right], \qquad X(0) = A(3M^2 + 3M + 1).
+    \end{equation}
+\end{itemize}
+
+\subsubsection{Magnitude and Phase Sketches for Parts (a), (f), and (g)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/prob4_9_spectra.png}
+    \caption{Problem 4.9: Magnitude and phase spectra for parts (a), (f), and (g) over $[-\pi, \pi]$.}
+    \label{fig:prob4_9}
+\end{figure}
+
+% -------------------------------------------------------------------------
+% Problem 4.10
+% -------------------------------------------------------------------------
+\subsection{Problem 4.10: Inverse Discrete-Time Fourier Transforms}\label{sec:p410}
+\textbf{Problem Statement:} Determine the time-domain signal $x(n) = \frac{1}{2\pi}\int_{-\pi}^{\pi} X(\omega) e^{j\omega n}\,d\omega$ for each spectrum below.
+
+\subsubsection{Part (a): Ideal High-Pass Filter}
+Given $X(\omega) = 0$ for $|\omega| \le \omega_0$ and $X(\omega) = 1$ for $\omega_0 < |\omega| \le \pi$, write $X(\omega) = 1 - X_{\text{LP}}(\omega)$:
+\begin{equation}
+    x(n) = \delta(n) - \frac{\sin(\omega_0 n)}{\pi n} = \begin{cases} 1 - \dfrac{\omega_0}{\pi}, & n = 0 \\ -\dfrac{\sin(\omega_0 n)}{\pi n}, & n \ne 0. \end{cases}
+\end{equation}
+
+\subsubsection{Part (b): Squared Cosine Spectrum}
+Using the trigonometric identity $\cos^2\omega = \frac{1}{2} + \frac{1}{2}\cos(2\omega) = \frac{1}{4}e^{j2\omega} + \frac{1}{2} + \frac{1}{4}e^{-j2\omega}$:
+\begin{equation}
+    x(n) = \frac{1}{4}\delta(n + 2) + \frac{1}{2}\delta(n) + \frac{1}{4}\delta(n - 2).
+\end{equation}
+
+\subsubsection{Part (c): Ideal Band-Pass Filter}
+For $X(\omega) = 1$ on $\omega_0 - \frac{\delta\omega}{2} \le |\omega| \le \omega_0 + \frac{\delta\omega}{2}$ (assuming $0 \le \omega_0 - \frac{\delta\omega}{2}$ and $\omega_0 + \frac{\delta\omega}{2} \le \pi$ so the passband stays within $[-\pi, \pi]$) and $0$ elsewhere (even symmetry):
+\begin{align}
+    x(n) &= \frac{1}{\pi}\int_{\omega_0 - \delta\omega/2}^{\omega_0 + \delta\omega/2} \cos(\omega n)\,d\omega = \frac{\sin\!\left((\omega_0 + \frac{\delta\omega}{2})n\right) - \sin\!\left((\omega_0 - \frac{\delta\omega}{2})n\right)}{\pi n} \nonumber \\
+         &= \begin{cases} \dfrac{\delta\omega}{\pi}, & n = 0 \\ \dfrac{2\cos(\omega_0 n)\sin\!\left(\frac{\delta\omega}{2}n\right)}{\pi n}, & n \ne 0. \end{cases}
+\end{align}
+
+\subsubsection{Part (d): Piecewise Spectrum in Fig.~P4.10}
+From Figure P4.10, $X(\omega)$ is real and even on $[-\pi, \pi]$ with amplitudes:
+\begin{equation}
+    X(\omega) = \begin{cases} 2, & 0 \le |\omega| \le \frac{\pi}{8} \\ 1, & \frac{\pi}{8} < |\omega| \le \frac{3\pi}{8} \\ 0, & \frac{3\pi}{8} < |\omega| < \frac{6\pi}{8} \\ 1, & \frac{6\pi}{8} \le |\omega| < \frac{7\pi}{8} \\ 2, & \frac{7\pi}{8} \le |\omega| \le \pi. \end{cases}
+\end{equation}
+Evaluating $x(n) = \frac{1}{\pi}\int_{0}^{\pi} X(\omega)\cos(\omega n)\,d\omega$:
+\begin{itemize}
+    \item For $n = 0$:
+    \begin{equation}
+        x(0) = \frac{1}{\pi}\left[2\cdot\frac{\pi}{8} + 1\cdot\frac{2\pi}{8} + 1\cdot\frac{\pi}{8} + 2\cdot\frac{\pi}{8}\right] = \frac{7}{8}.
+    \end{equation}
+    \item For $n \ne 0$:
+    \begin{align}
+        x(n) &= \frac{1}{\pi n}\left[2\sin\!\left(\frac{\pi n}{8}\right) + \left(\sin\frac{3\pi n}{8} - \sin\frac{\pi n}{8}\right) \right. \nonumber \\
+             &\qquad\quad \left. + \left(\sin\frac{7\pi n}{8} - \sin\frac{6\pi n}{8}\right) + 2\left(\sin(\pi n) - \sin\frac{7\pi n}{8}\right)\right] \nonumber \\
+             &= \frac{1}{\pi n}\left[\sin\!\left(\frac{\pi n}{8}\right) + \sin\!\left(\frac{3\pi n}{8}\right) - \sin\!\left(\frac{3\pi n}{4}\right) - \sin\!\left(\frac{7\pi n}{8}\right)\right].
+    \end{align}
+    Using $\sin\!\left(\frac{7\pi n}{8}\right) = \sin\!\left(\pi n - \frac{\pi n}{8}\right) = -(-1)^n\sin\!\left(\frac{\pi n}{8}\right)$, this simplifies to:
+    \begin{equation}
+        x(n) = \frac{1}{\pi n}\left[\left(1 + (-1)^n\right)\sin\!\left(\frac{\pi n}{8}\right) + \sin\!\left(\frac{3\pi n}{8}\right) - \sin\!\left(\frac{3\pi n}{4}\right)\right], \qquad n \ne 0.
+    \end{equation}
+\end{itemize}
+
+% -------------------------------------------------------------------------
+% Problem 4.11
+% -------------------------------------------------------------------------
+\subsection{Problem 4.11: Real and Imaginary DTFT Decomposition}\label{sec:p411}
+\textbf{Problem Statement:} Consider $x(n) = \{1, 0, -1, \org{2}, 3\}$ with DTFT $X(\omega) = X_R(\omega) + j X_I(\omega)$. Determine and sketch $y(n)$ whose DTFT is $Y(\omega) = X_I(\omega) + X_R(\omega) e^{j2\omega}$.
+
+\subsubsection{Derivation}
+Because $x(n)$ is real-valued, its even and odd components transform as:
+\begin{equation}
+    x_e(n) = \frac{x(n) + x(-n)}{2} \longleftrightarrow X_R(\omega), \qquad x_o(n) = \frac{x(n) - x(-n)}{2} \longleftrightarrow j X_I(\omega).
+\end{equation}
+Therefore $\mathcal{F}^{-1}\{X_I(\omega)\} = \frac{1}{j}x_o(n) = -j\,x_o(n)$, and by the time-shift property $\mathcal{F}^{-1}\{X_R(\omega) e^{j2\omega}\} = x_e(n + 2)$. Combining both terms:
+\begin{equation}
+    y(n) = x_e(n + 2) - j\,x_o(n).
+\end{equation}
+Since $x(-3)=1, x(-2)=0, x(-1)=-1, x(0)=2, x(1)=3$, computing $x_e(n)$, $x_o(n)$, and $y(n)$ sample by sample gives:
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Sample-by-Sample Evaluation of $y(n) = x_e(n+2) - j\,x_o(n)$ for Problem 4.11}
+    \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        \rowcolor{headergray}$n$ & $-5$ & $-4$ & $-3$ & $-2$ & $-1$ & $0$ & $1$ & $2$ & $3$ \\ \hline
+        $x_e(n+2)$ & $0.5$ & $0$ & $1$ & $2$ & $1$ & $0$ & $0.5$ & $0$ & $0$ \\ \hline
+        $-x_o(n)$ & $0$ & $0$ & $-0.5$ & $0$ & $+2$ & $0$ & $-2$ & $0$ & $+0.5$ \\ \hline
+        $y(n)$ & $0.5$ & $0$ & $1 - 0.5j$ & $2$ & $1 + 2j$ & $0$ & $0.5 - 2j$ & $0$ & $0.5j$ \\ \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{figures/prob4_11_signal.png}
+    \caption{Problem 4.11: Real and imaginary parts of the resulting complex sequence $y(n)$.}
+    \label{fig:prob4_11}
+\end{figure}
+
+\newpage
+\section{Conclusion}
+Laboratory 6 thoroughly connected time-domain signal structures with their frequency-domain spectral representations across both continuous-time and discrete-time domains:
+\begin{itemize}
+    \item Continuous-time Fourier transforms and Fourier series demonstrated the duality between time-domain pulse shapes (triangular, exponential, rectified sinusoidal) and frequency-domain decay rates, as well as the sampling relationship $c_k = (1/T_p) X_a(k/T_p)$ induced by periodic extension.
+    \item Discrete-time Fourier transforms and Scilab visualizations confirmed that real sequences exhibit conjugate-symmetric spectra (even magnitude, odd phase), that FIR windows exhibit linear phase with $\pi$-radian jumps at spectral nulls, and that stable IIR systems map difference equations directly into rational frequency responses $H(e^{j\omega})$.
+    \item Parseval's relation was analytically and numerically verified in both continuous time (Problem 4.1) and discrete time (Problems 4.4 and 4.5), confirming conservation of signal power between the time and frequency domains.
+    \item Inverse DTFT derivations (Problem 4.10) and real/imaginary spectral synthesis (Problem 4.11) reinforced the fundamental symmetry and shifting properties governing practical digital filter design.
+\end{itemize}
+
+\end{document}
