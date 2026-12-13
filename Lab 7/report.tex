@@ -366,25 +366,25 @@ The exact linear convolution of two length-$126$ sequences has length:
 \end{equation}
 An $N$-point circular convolution equals the linear convolution if and only if $N \ge L_y = 251$:
 \begin{itemize}
-    \item \textbf{Method 2 is WRONG ($N = 246 < 251$):} Because the transform length is $5$ samples shorter than $L_y$, the last $5$ samples of the true linear convolution ($y_{\text{lin}}(246), \dots, y_{\text{lin}}(250)$) wrap around modulo $246$ and add onto the first $5$ samples ($n = 0, 1, 2, 3, 4$), causing severe \textbf{time-domain circular aliasing}.
-    \item \textbf{Methods 1, 3, and 4 are CORRECT:} Method~1 computes exact linear convolution of length $251$; Method~3 uses the exact minimum alias-free length $N = 251$; Method~4 uses $N = 256 \ge 251$, yielding the exact $251$-sample convolution in indices $0 \dots 250$ followed by $5$ trailing zeros.
+    \item \textbf{Method 2 is wrong ($N = 246 < 251$):} Because the transform length is $5$ samples shorter than $L_y$, the last $5$ samples of the true linear convolution ($y_{\text{lin}}(246), \dots, y_{\text{lin}}(250)$) wrap around modulo $246$ and add onto the first $5$ samples ($n = 0, 1, 2, 3, 4$), causing severe \textbf{time-domain circular aliasing}.
+    \item \textbf{Methods 1, 3, and 4 are correct:} Method~1 computes exact linear convolution of length $251$; Method~3 uses the exact minimum alias-free length $N = 251$; Method~4 uses $N = 256 \ge 251$, yielding the exact $251$-sample convolution in indices $0 \dots 250$ followed by $5$ trailing zeros.
 \end{itemize}
 
 \subsubsection{Computational Efficiency Analysis (Valid Methods 1, 3, and 4)}
 Comparing arithmetic operations (noting each complex multiplication costs $4$ real multiplications and $2$ real additions):
 \begin{enumerate}
-    \item \textbf{Method 4 ($N = 256 = 2^8$) --- MOST EFFICIENT:}  
+    \item \textbf{Method 4 ($N = 256 = 2^8$) --- most efficient:}  
     Because $256$ is a pure power of two, the Cooley--Tukey \textbf{radix-2 FFT} applies recursively across all $8$ stages. Each $N$-point radix-2 FFT requires only $\frac{N}{2}\log_2 N = 128 \times 8 = 1{,}024$ complex multiplications and $N\log_2 N = 2{,}048$ complex additions. Across two forward FFTs, $256$ pointwise products, and one IFFT:
     \begin{equation}
         M_{\text{Method 4}} = 3(1{,}024) + 256 = 3{,}328\text{ complex mults} \;\approx\; 13{,}312\text{ real mults}.
     \end{equation}
-    \item \textbf{Method 1 (Direct \texttt{conv}) --- INTERMEDIATE EFFICIENCY:}  
+    \item \textbf{Method 1 (direct \texttt{conv}) --- intermediate efficiency:}  
     Direct time-domain convolution operates purely on real numbers, requiring:
     \begin{align}
         M_{\text{Method 1}} &= L_x \cdot L_g = 126 \times 126 = 15{,}876\text{ real mults}, \\
         A_{\text{Method 1}} &= (L_x - 1)(L_g - 1) = 125^2 = 15{,}625\text{ real adds}.
     \end{align}
-    \item \textbf{Method 3 ($N = 251$, Prime!) --- LEAST EFFICIENT:}  
+    \item \textbf{Method 3 ($N = 251$, prime) --- least efficient:}  
     Crucially, \textbf{$251$ is a prime number} ($251$ has no nontrivial integer factors). Therefore, standard Cooley--Tukey radix-2 or mixed-radix factorization cannot decompose a $251$-point DFT! Evaluating a prime-length DFT directly costs $N^2 = 251^2 = 63{,}001$ complex multiplications per transform, giving:
     \begin{equation}
         M_{\text{Method 3}} = 3(251^2) + 251 = 189{,}254\text{ complex mults} \;\approx\; 757{,}016\text{ real mults},
@@ -400,10 +400,10 @@ Comparing arithmetic operations (noting each complex multiplication costs $4$ re
     \begin{tabular}{|c|l|c|c|l|}
         \hline
         \rowcolor{headergray}\textbf{Method} & \textbf{Description / Length} & \textbf{Correct?} & \textbf{Real Mults (approx.)} & \textbf{Efficiency Rank} \\ \hline
-        1 & Direct \texttt{conv(x, g)} ($L_y = 251$) & Yes & $15{,}876$ & 2nd (Intermediate) \\ \hline
-        2 & FFT, pad $120$ ($N = 246 < 251$) & \textbf{No} & --- (Aliased) & Invalid (Wrong) \\ \hline
-        3 & FFT, pad $125$ ($N = 251$, prime) & Yes & $\sim 757{,}016$ (direct DFT) & \textbf{Least Efficient} \\ \hline
-        4 & FFT, pad $130$ ($N = 256 = 2^8$) & Yes & $\sim 13{,}312$ (radix-2) & \textbf{Most Efficient} \\ \hline
+        1 & Direct \texttt{conv(x, g)} ($L_y = 251$) & Yes & $15{,}876$ & 2nd (intermediate) \\ \hline
+        2 & FFT, pad $120$ ($N = 246 < 251$) & \textbf{No} & --- (aliased) & Invalid (wrong) \\ \hline
+        3 & FFT, pad $125$ ($N = 251$, prime) & Yes & $\sim 757{,}016$ (direct DFT) & \textbf{Least efficient} \\ \hline
+        4 & FFT, pad $130$ ($N = 256 = 2^8$) & Yes & $\sim 13{,}312$ (radix-2) & \textbf{Most efficient} \\ \hline
     \end{tabular}
 \end{table}
 
