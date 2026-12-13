@@ -1,0 +1,448 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{header} % Provided header format
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese,english]{babel}
+
+% ---------------------------------------------------------------
+% Helper macros
+% ---------------------------------------------------------------
+% Origin marker: \org{3} -> 3 with an up-arrow underneath
+\newcommand{\org}[1]{\underset{\uparrow}{#1}}
+
+% Scilab code listing macro
+\newcommand{\scilabfile}[2]{%
+  \lstinputlisting[language=Scilab, caption={#2}]{#1}}
+
+\begin{document}
+
+\begin{center}
+    \textbf{Digital Signal Processing \hfill HK261 \hfill CO2036}\\[2cm]
+
+    \huge\textbf{DIGITAL SIGNAL PROCESSING LAB REPORT}\\[0.5cm]
+    \Large\textbf{Lab 7 -- Discrete Fourier Transform (DFT) and Fast Fourier Transform (FFT)}\\[1cm]
+
+    \large Âu Lê Quang Trí - Student ID: 2453300\\[0.5cm]
+    \large Nguyễn Lê Khải Tú - Student ID: 2453384\\[0.5cm]
+    \vspace{0.5cm}
+
+    \large \today\\[2cm]
+\end{center}
+
+\section*{Overview}
+This laboratory report examines the Discrete Fourier Transform (DFT), its fundamental structural properties, circular and linear convolution in the frequency domain, and Fast Fourier Transform (FFT) computational efficiency in Scilab. Part~I presents step-by-step analytical solutions for direct DFT evaluation, real-signal conjugate symmetry, circular frequency shifting, manual circular convolution, and spectral analysis of a 20-point discrete sinusoid. Part~II implements and validates FFT-based circular and zero-padded linear convolution algorithms in Scilab, followed by a correctness and arithmetic complexity analysis of four competing linear convolution methods.
+
+\newpage
+\setcounter{tocdepth}{2}
+\tableofcontents
+
+\newpage
+
+% =========================================================================
+% PART I: ANALYTICAL EXERCISES
+% =========================================================================
+\section{Part I: Analytical DFT and Circular Convolution Exercises}
+
+Throughout this report, the $N$-point Discrete Fourier Transform (DFT) and its inverse (IDFT) follow the standard convention with twiddle factor $W_N = e^{-j\frac{2\pi}{N}}$:
+\begin{equation}
+    X(k) = \sum_{n=0}^{N-1} x(n)\,W_N^{kn}, \qquad x(n) = \frac{1}{N}\sum_{k=0}^{N-1} X(k)\,W_N^{-kn}, \qquad 0 \le k, n \le N - 1.
+\end{equation}
+
+% -------------------------------------------------------------------------
+% Exercise 1
+% -------------------------------------------------------------------------
+\subsection{Exercise 1: Manual DFT Computation}\label{sec:ex1}
+\textbf{Problem Statement:} Compute the DFT of each given signal by hand:
+\begin{enumerate}[label=(\alph*)]
+    \item 2-point signal: $x = [20,\; 5]$
+    \item 4-point signal: $x = [3,\; 2,\; 5,\; 1]$
+\end{enumerate}
+
+\subsubsection{Part (a): 2-Point Signal $x = [20, 5]$}
+For $N = 2$, the twiddle factor is $W_2 = e^{-j\frac{2\pi}{2}} = e^{-j\pi} = -1$. Applying the DFT definition:
+\begin{align}
+    X(0) &= \sum_{n=0}^{1} x(n)\,W_2^{0} = x(0) + x(1) = 20 + 5 = 25, \\
+    X(1) &= \sum_{n=0}^{1} x(n)\,W_2^{n} = x(0) + x(1)(-1) = 20 - 5 = 15.
+\end{align}
+Hence, the 2-point DFT is:
+\begin{equation}
+    X(k) = [25,\; 15].
+\end{equation}
+
+\subsubsection{Part (b): 4-Point Signal $x = [3, 2, 5, 1]$}
+For $N = 4$, the twiddle factor is $W_4 = e^{-j\frac{2\pi}{4}} = e^{-j\frac{\pi}{2}} = -j$, whose powers cycle as $W_4^0 = 1$, $W_4^1 = -j$, $W_4^2 = -1$, and $W_4^3 = j$. Computing each coefficient:
+\begin{align}
+    X(0) &= 3(1) + 2(1) + 5(1) + 1(1) = 11, \\
+    X(1) &= 3(1) + 2(-j) + 5(-1) + 1(j) = (3 - 5) + j(-2 + 1) = -2 - j, \\
+    X(2) &= 3(1) + 2(-1) + 5(1) + 1(-1) = 3 - 2 + 5 - 1 = 5, \\
+    X(3) &= 3(1) + 2(j) + 5(-1) + 1(-j) = (3 - 5) + j(2 - 1) = -2 + j.
+\end{align}
+In compact DFT matrix form:
+\begin{equation}
+    \begin{bmatrix} X(0) \\ X(1) \\ X(2) \\ X(3) \end{bmatrix}
+    =
+    \begin{bmatrix}
+        1 &  1 &  1 &  1 \\
+        1 & -j & -1 &  j \\
+        1 & -1 &  1 & -1 \\
+        1 &  j & -1 & -j
+    \end{bmatrix}
+    \begin{bmatrix} 3 \\ 2 \\ 5 \\ 1 \end{bmatrix}
+    =
+    \begin{bmatrix} 11 \\ -2 - j \\ 5 \\ -2 + j \end{bmatrix}.
+\end{equation}
+\textit{Verification:} Because $x(n)$ is real, $X(3) = -2 + j = X^*(1)$ satisfies conjugate symmetry, and Parseval's check gives $\sum |x(n)|^2 = 9 + 4 + 25 + 1 = 39$ while $\frac{1}{4}\sum |X(k)|^2 = \frac{1}{4}(121 + 5 + 25 + 5) = \frac{156}{4} = 39$.
+
+% -------------------------------------------------------------------------
+% Exercise 2
+% -------------------------------------------------------------------------
+\subsection{Exercise 2: Conjugate Symmetry of a 9-Point Real Signal DFT}\label{sec:ex2}
+\textbf{Problem Statement:} The even-indexed DFT samples of a 9-point real signal $x(n)$ are:
+\begin{align*}
+    X(0) &= 3.1, & X(2) &= 2.5 + 4.6j, & X(4) &= -1.7 + 5.2j, \\
+    X(6) &= 9.3 + 6.3j, & X(8) &= 5.5 - 8.0j.
+\end{align*}
+Determine the missing odd-indexed samples $X(1), X(3), X(5), X(7)$ using DFT properties.
+
+\subsubsection{Derivation via Conjugate Symmetry}
+For any real-valued $N$-point sequence $x(n) = x^*(n)$, the DFT exhibits circular conjugate symmetry:
+\begin{equation}
+    X^*(N - k) = \left(\sum_{n=0}^{N-1} x(n)\,e^{-j\frac{2\pi}{N}(N-k)n}\right)^* = \sum_{n=0}^{N-1} x(n)\,e^{j2\pi n}\,e^{-j\frac{2\pi}{N}kn} = \sum_{n=0}^{N-1} x(n)\,e^{-j\frac{2\pi}{N}kn} = X(k),
+\end{equation}
+for all $k = 1, 2, \dots, N - 1$. Since $N = 9$ is odd, every odd index $k \in \{1, 3, 5, 7\}$ pairs directly with an even index $9 - k \in \{8, 6, 4, 2\}$:
+\begin{align}
+    X(1) &= X^*(9 - 1) = X^*(8) = (5.5 - 8.0j)^* = 5.5 + 8.0j, \\
+    X(3) &= X^*(9 - 3) = X^*(6) = (9.3 + 6.3j)^* = 9.3 - 6.3j, \\
+    X(5) &= X^*(9 - 5) = X^*(4) = (-1.7 + 5.2j)^* = -1.7 - 5.2j, \\
+    X(7) &= X^*(9 - 7) = X^*(2) = (2.5 + 4.6j)^* = 2.5 - 4.6j.
+\end{align}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Complete 9-Point DFT Spectrum $X(k)$ for Exercise 2}
+    \begin{tabular}{|c|c|c|c|}
+        \hline
+        \rowcolor{headergray}\textbf{Index $k$} & \textbf{Given / Computed} & \textbf{Symmetry Pair} & \textbf{Value $X(k)$} \\ \hline
+        $0$ & Given & Self-conjugate (real) & $3.1$ \\ \hline
+        $1$ & \textbf{Computed} & $X^*(8)$ & $\mathbf{5.5 + 8.0j}$ \\ \hline
+        $2$ & Given & $X^*(7)$ & $2.5 + 4.6j$ \\ \hline
+        $3$ & \textbf{Computed} & $X^*(6)$ & $\mathbf{9.3 - 6.3j}$ \\ \hline
+        $4$ & Given & $X^*(5)$ & $-1.7 + 5.2j$ \\ \hline
+        $5$ & \textbf{Computed} & $X^*(4)$ & $\mathbf{-1.7 - 5.2j}$ \\ \hline
+        $6$ & Given & $X^*(3)$ & $9.3 + 6.3j$ \\ \hline
+        $7$ & \textbf{Computed} & $X^*(2)$ & $\mathbf{2.5 - 4.6j}$ \\ \hline
+        $8$ & Given & $X^*(1)$ & $5.5 - 8.0j$ \\ \hline
+    \end{tabular}
+\end{table}
+
+% -------------------------------------------------------------------------
+% Exercise 3
+% -------------------------------------------------------------------------
+\subsection{Exercise 3: Circular Frequency-Shifting Property of the DFT}\label{sec:ex3}
+\textbf{Problem Statement:} The 5-point DFT of $x(n)$ ($0 \le n \le 4$) is $X(k) = [5,\; 6,\; 1,\; 2,\; 9]$. A modulated signal is defined as:
+\begin{equation}
+    g(n) = W_5^{-2n}\,x(n), \qquad 0 \le n \le 4.
+\end{equation}
+Determine the DFT coefficients $G(k)$ for $0 \le k \le 4$.
+
+\subsubsection{Analytical Derivation}
+Since $W_5 = e^{-j\frac{2\pi}{5}}$, we have $W_5^{-2n} = e^{+j\frac{2\pi}{5}(2n)}$. Substituting $g(n)$ into the 5-point DFT definition:
+\begin{align}
+    G(k) &= \sum_{n=0}^{4} g(n)\,W_5^{kn} = \sum_{n=0}^{4} W_5^{-2n}\,x(n)\,W_5^{kn} \nonumber \\
+         &= \sum_{n=0}^{4} x(n)\,W_5^{(k - 2)n} = X\!\big((k - 2) \bmod 5\big).
+\end{align}
+Thus, multiplying $x(n)$ by $W_5^{-2n}$ circularly right-shifts its DFT spectrum by $2$ bins modulo $5$:
+\begin{align*}
+    G(0) &= X((-2) \bmod 5) = X(3) = 2, \\
+    G(1) &= X((-1) \bmod 5) = X(4) = 9, \\
+    G(2) &= X(0 \bmod 5)    = X(0) = 5, \\
+    G(3) &= X(1 \bmod 5)    = X(1) = 6, \\
+    G(4) &= X(2 \bmod 5)    = X(2) = 1.
+\end{align*}
+Therefore, the resulting 5-point DFT is:
+\begin{equation}
+    G(k) = [2,\; 9,\; 5,\; 6,\; 1], \qquad 0 \le k \le 4.
+\end{equation}
+
+% -------------------------------------------------------------------------
+% Exercise 4
+% -------------------------------------------------------------------------
+\subsection{Exercise 4: Manual 4-Point Circular Convolution}\label{sec:ex4}
+\textbf{Problem Statement:} Compute by hand the 4-point circular convolution $y = g \circledast_4 h$ of:
+\begin{equation}
+    g = [1,\; 2,\; 1,\; -1], \qquad h = \left[0,\; \frac{1}{3},\; -\frac{1}{3},\; \frac{1}{3}\right].
+\end{equation}
+
+\subsubsection{Matrix and Summation Computation}
+The $N$-point circular convolution ($N = 4$) is defined as:
+\begin{equation}
+    y(n) = \sum_{m=0}^{3} g(m)\,h\!\big((n - m) \bmod 4\big), \qquad n = 0, 1, 2, 3.
+\end{equation}
+Writing this operation in circulant matrix form $y = H_c\,g$:
+\begin{equation}
+    \begin{bmatrix} y(0) \\ y(1) \\ y(2) \\ y(3) \end{bmatrix}
+    =
+    \begin{bmatrix}
+        h(0) & h(3) & h(2) & h(1) \\
+        h(1) & h(0) & h(3) & h(2) \\
+        h(2) & h(1) & h(0) & h(3) \\
+        h(3) & h(2) & h(1) & h(0)
+    \end{bmatrix}
+    \begin{bmatrix} g(0) \\ g(1) \\ g(2) \\ g(3) \end{bmatrix}
+    =
+    \frac{1}{3}
+    \begin{bmatrix}
+         0 &  1 & -1 &  1 \\
+         1 &  0 &  1 & -1 \\
+        -1 &  1 &  0 &  1 \\
+         1 & -1 &  1 &  0
+    \end{bmatrix}
+    \begin{bmatrix} 1 \\ 2 \\ 1 \\ -1 \end{bmatrix}.
+\end{equation}
+Evaluating each row step by step:
+\begin{align}
+    y(0) &= \frac{1}{3}\big[0(1) + 1(2) + (-1)(1) + 1(-1)\big] = \frac{0 + 2 - 1 - 1}{3} = 0, \\
+    y(1) &= \frac{1}{3}\big[1(1) + 0(2) + 1(1) + (-1)(-1)\big] = \frac{1 + 0 + 1 + 1}{3} = \frac{3}{3} = 1, \\
+    y(2) &= \frac{1}{3}\big[(-1)(1) + 1(2) + 0(1) + 1(-1)\big] = \frac{-1 + 2 + 0 - 1}{3} = 0, \\
+    y(3) &= \frac{1}{3}\big[1(1) + (-1)(2) + 1(1) + 0(-1)\big] = \frac{1 - 2 + 1 + 0}{3} = 0.
+\end{align}
+Thus, the 4-point circular convolution is:
+\begin{equation}
+    y = [0,\; 1,\; 0,\; 0] = \delta(n - 1).
+\end{equation}
+\textit{Remark:} The result is a delayed unit impulse, indicating that $h(n)$ acts as an exact 4-point circular inverse filter (with a 1-sample circular delay) for $g(n)$. Moreover, the sum check confirms $\sum y(n) = 1 = \left(\sum g(n)\right)\left(\sum h(n)\right) = 3 \cdot \frac{1}{3}$.
+
+% -------------------------------------------------------------------------
+% Exercise 5
+% -------------------------------------------------------------------------
+\subsection{Exercise 5: 20-Point Sinusoidal Signal and Its DFT}\label{sec:ex5}
+\textbf{Problem Statement:} Consider the 20-point signal ($N = 20$):
+\begin{equation}
+    x(n) = \sin\!\left(\frac{2\pi \cdot 2 n}{N}\right) = \sin\!\left(\frac{\pi n}{5}\right), \qquad 0 \le n \le 19.
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+    \item Sketch the signal $x(n)$ for $0 \le n \le 19$.
+    \item Derive all DFT coefficients $X(k)$ for $0 \le k \le 19$.
+\end{enumerate}
+
+\subsubsection{Part (a): Signal Characteristics and Sketch}
+The discrete frequency is $\omega_0 = \frac{2\pi \cdot 2}{20} = \frac{\pi}{5}\,\text{rad/sample}$, corresponding to a fundamental period of $10$ samples. Consequently, $x(n)$ completes \textbf{exactly 2 full sinusoidal cycles} over the 20-sample window $0 \le n \le 19$. The sample values over the first cycle ($n = 0, \dots, 9$, repeating identically for $n = 10, \dots, 19$) are:
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Sample Values of $x(n) = \sin(\pi n / 5)$ over One Period ($x(n+10) = x(n)$)}
+    \begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|}
+        \hline
+        \rowcolor{headergray}$n$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ & $9$ \\ \hline
+        $x(n)$ & $0$ & $0.588$ & $0.951$ & $0.951$ & $0.588$ & $0$ & $-0.588$ & $-0.951$ & $-0.951$ & $-0.588$ \\ \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection{Part (b): Analytical Derivation of $X(k)$}
+Expressing $x(n)$ via Euler's identity:
+\begin{equation}
+    x(n) = \frac{1}{2j}\left(e^{j\frac{2\pi}{20}(2n)} - e^{-j\frac{2\pi}{20}(2n)}\right).
+\end{equation}
+Substituting into the 20-point DFT formula $X(k) = \sum_{n=0}^{19} x(n)\,e^{-j\frac{2\pi}{20}kn}$:
+\begin{equation}
+    X(k) = \frac{1}{2j}\left[\sum_{n=0}^{19} e^{-j\frac{2\pi}{20}(k - 2)n} - \sum_{n=0}^{19} e^{-j\frac{2\pi}{20}(k + 2)n}\right].
+\end{equation}
+Applying the DFT orthogonality identity $\sum_{n=0}^{N-1} e^{-j\frac{2\pi}{N}mn} = N$ when $m \equiv 0 \pmod{N}$ and $0$ otherwise:
+\begin{itemize}
+    \item The first sum equals $20$ iff $k - 2 \equiv 0 \pmod{20} \implies k = 2$, and $0$ for all other $k \in \{0, \dots, 19\}$.
+    \item The second sum equals $20$ iff $k + 2 \equiv 0 \pmod{20} \implies k = 18$, and $0$ for all other $k \in \{0, \dots, 19\}$.
+\end{itemize}
+Simplifying $\frac{20}{2j} = -10j$ gives the exact 20-point DFT:
+\begin{equation}
+    X(k) = \frac{20}{2j}\big[\delta(k - 2) - \delta(k - 18)\big] =
+    \begin{cases}
+        -10j, & k = 2, \\
+        +10j, & k = 18, \\
+        0,    & k \in \{0,\dots,19\}\setminus\{2, 18\}.
+    \end{cases}
+\end{equation}
+Because $x(n)$ contains an integer number of periods ($2$ cycles) within $N = 20$, there is \textbf{zero spectral leakage}: all signal energy concentrates strictly into bins $k = 2$ and $k = 18 = N - 2$. Both $x(n)$ and its DFT are illustrated in Figure~\ref{fig:ex5_sinusoid}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]{figures/ex5_sinusoid_dft.png}
+    \caption{Exercise 5: 20-point sinusoidal sequence $x(n)$ (top), DFT magnitude $|X(k)|$ (middle), and imaginary part $\mathrm{Im}\{X(k)\}$ showing exact spikes $\mp 10j$ at $k = 2, 18$ (bottom).}
+    \label{fig:ex5_sinusoid}
+\end{figure}
+
+\newpage
+
+% =========================================================================
+% PART II: ADDITIONAL SCILAB EXERCISES
+% =========================================================================
+\section{Part II: Additional Scilab Exercises}
+
+% -------------------------------------------------------------------------
+% Exercise 6
+% -------------------------------------------------------------------------
+\subsection{Exercise 6: Verifying the Circular Convolution Property in Scilab}\label{sec:ex6}
+\textbf{Problem Statement:} Write two Scilab functions to compute the circular convolution of two equal-length sequences---one using the DFT (\texttt{fft}/\texttt{ifft}) and the other directly in the time domain---and verify that both produce identical results.
+
+\subsubsection{Scilab Implementation}
+By the circular convolution theorem of the DFT, for equal-length $N$-point sequences $x(n)$ and $h(n)$:
+\begin{equation}
+    x(n) \circledast_N h(n) \;\longleftrightarrow\; X(k)\,H(k).
+\end{equation}
+The script below defines \texttt{circ\_conv\_fft(x, h)} (using \texttt{fft}, pointwise multiplication \texttt{.*}, and \texttt{real(ifft(...))}) and \texttt{circ\_conv\_direct(x, h)} (using explicit modulo indexing \texttt{pmodulo(n - m, N) + 1}), then validates both on Exercise~4's 4-point sequences and a general 8-point pair:
+
+\scilabfile{src/lab7_ex6.sci}{Scilab script comparing FFT-based and direct circular convolution (Exercise 6)}
+
+\subsubsection{Experimental Results and Verification}
+Figure~\ref{fig:lap7_ex6_console} displays the captured Scilab console output, and Figure~\ref{fig:ex6_plot} overlays both outputs graphically.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth]{images/lap7_ex6.png}
+    \caption{Scilab console output for Exercise 6 verifying FFT-based vs. direct circular convolution.}
+    \label{fig:lap7_ex6_console}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/ex6_circ_conv.png}
+    \caption{Exercise 6: Visual agreement between FFT-based and direct circular convolution for Test Case 1 ($N=4$) and Test Case 2 ($N=8$).}
+    \label{fig:ex6_plot}
+\end{figure}
+
+In Test Case~1 ($N = 4$), both functions return $[0, 1, 0, 0]$ with a maximum error of $0.000\times 10^0$, confirming our manual calculation in Exercise~4. In Test Case~2 ($N = 8$), both produce $[4.25, -3.75, 19.5, 3, -3.5, 11.75, 3.25, 10.5]$ with a maximum difference of $1.776\times 10^{-15}$ (IEEE-754 double-precision machine epsilon), verifying the circular convolution theorem.
+
+% -------------------------------------------------------------------------
+% Exercise 7
+% -------------------------------------------------------------------------
+\subsection{Exercise 7: Linear Convolution via Zero-Padded FFT}\label{sec:ex7}
+\textbf{Problem Statement:} Write a Scilab function that uses the DFT (\texttt{fft}/\texttt{ifft}) with zero-padding to compute the linear convolution of two arbitrary-length sequences, and verify it against Scilab's built-in convolution command (\texttt{convol}, the Scilab equivalent of MATLAB's \texttt{conv}).
+
+\subsubsection{Mathematical Principle and Scilab Implementation}
+Linear convolution of sequences $x(n)$ (length $L_x$) and $h(n)$ (length $L_h$) yields a sequence of length:
+\begin{equation}
+    L_y = L_x + L_h - 1.
+\end{equation}
+To prevent circular wrap-around (time-domain aliasing), both sequences must be zero-padded to a common transform length $N \ge L_y$. Choosing the next power of two $N = 2^{\lceil \log_2 L_y \rceil}$ ensures both alias-free linear convolution (by extracting the first $L_y$ output samples) and optimal radix-2 FFT speed:
+
+\scilabfile{src/lab7_ex7.sci}{Scilab script for zero-padded FFT linear convolution vs. built-in convol() (Exercise 7)}
+
+\subsubsection{Experimental Results and Verification}
+Figure~\ref{fig:lap7_ex7_console} shows the Scilab console output, and Figure~\ref{fig:ex7_plot} plots the Test Case~1 comparison.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth]{images/lap7_ex7.png}
+    \caption{Scilab console output for Exercise 7 verifying zero-padded FFT linear convolution against \texttt{convol()}.}
+    \label{fig:lap7_ex7_console}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{figures/ex7_lin_conv.png}
+    \caption{Exercise 7: Linear convolution of unequal-length sequences ($L_x = 5$, $L_h = 3$) via zero-padded 8-point FFT vs. \texttt{convol()}.}
+    \label{fig:ex7_plot}
+\end{figure}
+
+Both Test Case~1 ($L_x = 5, L_h = 3 \implies L_y = 7$, output $[1, 1, 3, 5, 7, 3, 10]$) and Test Case~2 ($L_x = 15, L_h = 9 \implies L_y = 23$) achieve a maximum absolute error of $0.000\times 10^0$ against \texttt{convol()}, confirming exact equivalence.
+
+% -------------------------------------------------------------------------
+% Exercise 8
+% -------------------------------------------------------------------------
+\subsection{Exercise 8: Correctness and Efficiency of Four Linear Convolution Methods}\label{sec:ex8}
+\textbf{Problem Statement:} Two length-$126$ random sequences $x(n)$ and $g(n)$ are convolved using four methods:
+\begin{itemize}
+    \item \textbf{Method 1:} Direct convolution \texttt{y = conv(x, g)} (Scilab: \texttt{convol(x, g)}).
+    \item \textbf{Method 2:} Zero-pad each vector with $120$ zeros $\implies$ FFT length $N = 126 + 120 = 246$.
+    \item \textbf{Method 3:} Zero-pad each vector with $125$ zeros $\implies$ FFT length $N = 126 + 125 = 251$.
+    \item \textbf{Method 4:} Zero-pad each vector with $130$ zeros $\implies$ FFT length $N = 126 + 130 = 256$.
+\end{itemize}
+Identify which method(s) are wrong, which remaining method is the least efficient, and which is the most efficient.
+
+\subsubsection{Correctness Analysis}
+The exact linear convolution of two length-$126$ sequences has length:
+\begin{equation}
+    L_y = L_x + L_g - 1 = 126 + 126 - 1 = 251.
+\end{equation}
+An $N$-point circular convolution equals the linear convolution if and only if $N \ge L_y = 251$:
+\begin{itemize}
+    \item \textbf{Method 2 is WRONG ($N = 246 < 251$):} Because the transform length is $5$ samples shorter than $L_y$, the last $5$ samples of the true linear convolution ($y_{\text{lin}}(246), \dots, y_{\text{lin}}(250)$) wrap around modulo $246$ and add onto the first $5$ samples ($n = 0, 1, 2, 3, 4$), causing severe \textbf{time-domain circular aliasing}.
+    \item \textbf{Methods 1, 3, and 4 are CORRECT:} Method~1 computes exact linear convolution of length $251$; Method~3 uses the exact minimum alias-free length $N = 251$; Method~4 uses $N = 256 \ge 251$, yielding the exact $251$-sample convolution in indices $0 \dots 250$ followed by $5$ trailing zeros.
+\end{itemize}
+
+\subsubsection{Computational Efficiency Analysis (Valid Methods 1, 3, and 4)}
+Comparing arithmetic operations (noting each complex multiplication costs $4$ real multiplications and $2$ real additions):
+\begin{enumerate}
+    \item \textbf{Method 4 ($N = 256 = 2^8$) --- MOST EFFICIENT:}  
+    Because $256$ is a pure power of two, the Cooley--Tukey \textbf{radix-2 FFT} applies recursively across all $8$ stages. Each $N$-point radix-2 FFT requires only $\frac{N}{2}\log_2 N = 128 \times 8 = 1{,}024$ complex multiplications and $N\log_2 N = 2{,}048$ complex additions. Across two forward FFTs, $256$ pointwise products, and one IFFT:
+    \begin{equation}
+        M_{\text{Method 4}} = 3(1{,}024) + 256 = 3{,}328\text{ complex mults} \;\approx\; 13{,}312\text{ real mults}.
+    \end{equation}
+    \item \textbf{Method 1 (Direct \texttt{conv}) --- INTERMEDIATE EFFICIENCY:}  
+    Direct time-domain convolution operates purely on real numbers, requiring:
+    \begin{align}
+        M_{\text{Method 1}} &= L_x \cdot L_g = 126 \times 126 = 15{,}876\text{ real mults}, \\
+        A_{\text{Method 1}} &= (L_x - 1)(L_g - 1) = 125^2 = 15{,}625\text{ real adds}.
+    \end{align}
+    \item \textbf{Method 3 ($N = 251$, Prime!) --- LEAST EFFICIENT:}  
+    Crucially, \textbf{$251$ is a prime number} ($251$ has no nontrivial integer factors). Therefore, standard Cooley--Tukey radix-2 or mixed-radix factorization cannot decompose a $251$-point DFT! Evaluating a prime-length DFT directly costs $N^2 = 251^2 = 63{,}001$ complex multiplications per transform, giving:
+    \begin{equation}
+        M_{\text{Method 3}} = 3(251^2) + 251 = 189{,}254\text{ complex mults} \;\approx\; 757{,}016\text{ real mults},
+    \end{equation}
+    which is nearly $50\times$ more expensive than Method~1 and $57\times$ more expensive than Method~4! Even in modern FFT libraries that handle prime sizes via \textbf{Bluestein's chirp-$z$ algorithm}, each $251$-point FFT is converted into a convolution zero-padded to $M = 2^{\lceil \log_2(2\cdot 251 - 1)\rceil} = 512$, requiring multiple $512$-point FFTs per transform---still dramatically slower than Method~4's single radix-2 pass at $N = 256$.
+\end{enumerate}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4.5pt}
+    \caption{Summary Comparison of the Four Linear Convolution Methods ($L_x = L_g = 126, L_y = 251$)}
+    \begin{tabular}{|c|l|c|c|l|}
+        \hline
+        \rowcolor{headergray}\textbf{Method} & \textbf{Description / Length} & \textbf{Correct?} & \textbf{Real Mults (approx.)} & \textbf{Efficiency Rank} \\ \hline
+        1 & Direct \texttt{conv(x, g)} ($L_y = 251$) & Yes & $15{,}876$ & 2nd (Intermediate) \\ \hline
+        2 & FFT, pad $120$ ($N = 246 < 251$) & \textbf{No} & --- (Aliased) & Invalid (Wrong) \\ \hline
+        3 & FFT, pad $125$ ($N = 251$, prime) & Yes & $\sim 757{,}016$ (direct DFT) & \textbf{Least Efficient} \\ \hline
+        4 & FFT, pad $130$ ($N = 256 = 2^8$) & Yes & $\sim 13{,}312$ (radix-2) & \textbf{Most Efficient} \\ \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection{Scilab Numerical Verification}
+To confirm the aliasing error in Method~2 and exact accuracy of Methods~3 and 4, we executed \texttt{src/lab7\_ex8.sci} in Scilab:
+
+\scilabfile{src/lab7_ex8.sci}{Scilab verification script for Exercise 8 (aliasing and accuracy check)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.84\textwidth]{images/lap7_ex8.png}
+    \caption{Scilab console output captured for Exercise 8.}
+    \label{fig:lap7_ex8_console}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.94\textwidth]{figures/ex8_aliasing_complexity.png}
+    \caption{Exercise 8: Circular aliasing error on $n = 0 \dots 4$ in Method~2 vs. exact Method~4 (left), and arithmetic multiplication cost comparison across the three valid methods (right).}
+    \label{fig:ex8_plot}
+\end{figure}
+
+\newpage
+\section{Conclusion}
+Laboratory 7 connected the theoretical properties of the Discrete Fourier Transform with practical Fast Fourier Transform computation in Scilab:
+\begin{itemize}
+    \item Direct hand calculations (Exercises~1--5) reinforced DFT matrix multiplication, conjugate symmetry of real-valued sequences ($X(k) = X^*(N - k)$), circular frequency shifting ($W_N^{-k_0 n} x(n) \leftrightarrow X((k - k_0)\bmod N)$), circular convolution via circulant matrices, and zero-leakage spectral concentration when a sinusoid completes an integer number of periods within the DFT window.
+    \item Scilab implementations (Exercises~6--7) verified to machine precision ($\le 1.78\times 10^{-15}$) that equal-length circular convolution equals pointwise DFT multiplication and that linear convolution of arbitrary-length sequences can be computed accurately using zero-padded FFTs of length $N \ge L_x + L_h - 1$.
+    \item The performance study in Exercise~8 demonstrated two essential rules of fast convolution: (1) padding strictly below $L_x + L_g - 1$ introduces wrap-around aliasing (Method~2), and (2) padding slightly further to the next power of two ($N = 256 = 2^8$, Method~4) unlocks radix-2 FFT efficiency and avoids the severe computational penalty of prime transform lengths ($N = 251$, Method~3).
+\end{itemize}
+
+\section{Source Code and Repository}
+All Scilab scripts, console captures, spectral figures, and \LaTeX{} report files for this laboratory are version-controlled and publicly available at:
+\begin{center}
+    \textbf{Repository:} \url{https://github.com/Bald-eagle1/signal_scilab}
+\end{center}
+The dedicated Lab 7 scripts, plots, and report source are located in the \texttt{Lab 7/} subfolder:
+\begin{center}
+    \url{https://github.com/Bald-eagle1/signal_scilab/tree/main/Lab%207}
+\end{center}
+
+\end{document}

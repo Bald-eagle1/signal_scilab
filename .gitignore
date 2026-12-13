@@ -9,6 +9,7 @@ output.txt
 *.fls
 *.log
 *.out
+*.toc
 
 # Raw documents and reference PDFs
 Lap1_lap2.docx
